@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Post-Truth, Fake News and Democracy — Study app</title>
+<style>
+:root{
+  --ink:#1B2A4A;
+  --ink-soft:#3C4E70;
+  --parchment:#F4EFE6;
+  --parchment-dark:#E8E0D0;
+  --paper:#FBF8F2;
+  --brass:#A8813C;
+  --brass-light:#C9A560;
+  --good:#3A6B4A;
+  --good-bg:#E4EEE4;
+  --bad:#9A3B33;
+  --bad-bg:#F3E3E0;
+  --line:#D8CFBC;
+  --serif:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
+  --sans:'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--parchment);
+  color:var(--ink);
+  font-family:var(--sans);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--brass-light);color:var(--ink);}
+
+/* Layout */
+.app{display:flex;min-height:100vh;}
+.sidebar{
+  width:236px;flex-shrink:0;background:var(--ink);color:var(--parchment);
+  padding:28px 0;position:sticky;top:0;height:100vh;overflow-y:auto;
+}
+.brand{padding:0 24px 22px 24px;border-bottom:1px solid rgba(244,239,230,.15);margin-bottom:14px;}
+.brand .mark{font-family:var(--serif);font-size:1.55rem;line-height:1.15;letter-spacing:.2px;}
+.brand .mark em{font-style:italic;color:var(--brass-light);}
+.brand .sub{font-size:.72rem;color:#B9C2D6;margin-top:6px;}
+nav.navlist{display:flex;flex-direction:column;padding:4px 0;}
+nav.navlist button{
+  all:unset;cursor:pointer;padding:11px 24px;font-size:.93rem;color:#CBD3E4;
+  border-left:3px solid transparent;transition:background .15s,color .15s,border-color .15s;
+}
+nav.navlist button:hover{background:rgba(244,239,230,.06);color:#fff;}
+nav.navlist button.active{background:rgba(201,165,96,.14);color:#fff;border-left-color:var(--brass-light);}
+.side-stats{margin:20px 24px 0 24px;padding-top:16px;border-top:1px solid rgba(244,239,230,.15);font-size:.76rem;color:#9FAAC4;}
+.side-stats .row{display:flex;justify-content:space-between;margin-bottom:6px;}
+.side-stats .row b{color:var(--brass-light);font-weight:600;}
+
+main{flex:1;min-width:0;padding:48px 56px 90px 56px;max-width:960px;}
+section{display:none;}
+section.active{display:block;animation:rise .35s ease;}
+@keyframes rise{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+h1{font-family:var(--serif);font-size:2.3rem;margin:0 0 8px 0;font-weight:600;}
+h2{font-family:var(--serif);font-size:1.5rem;margin:0 0 14px 0;font-weight:600;color:var(--ink);}
+h3{font-family:var(--serif);font-size:1.15rem;margin:0 0 8px 0;font-weight:600;}
+p{max-width:66ch;color:var(--ink-soft);}
+.lede{font-size:1.08rem;max-width:62ch;}
+
+/* Home */
+.home-hero{border-bottom:1px solid var(--line);padding-bottom:34px;margin-bottom:34px;}
+.home-hero .kicker{font-size:.82rem;color:var(--brass);margin-bottom:10px;}
+.kicker{font-size:.82rem;color:var(--brass);}
+.transform-row{display:flex;gap:18px;margin-top:26px;flex-wrap:wrap;}
+.transform-card{
+  flex:1;min-width:220px;background:var(--paper);border:1px solid var(--line);
+  border-radius:2px;padding:18px 18px 16px;position:relative;
+}
+.transform-card .num{font-family:var(--serif);font-size:1.7rem;color:var(--brass);}
+.transform-card h4{margin:6px 0 6px;font-size:1rem;font-family:var(--serif);}
+.transform-card p{font-size:.86rem;margin:0;color:var(--ink-soft);}
+
+.home-nav{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:32px;}
+.home-nav button{
+  all:unset;cursor:pointer;background:var(--ink);color:var(--parchment);padding:20px 22px;
+  border-radius:2px;transition:transform .15s, background .15s;
+}
+.home-nav button:hover{background:var(--ink-soft);transform:translateY(-2px);}
+.home-nav button .t{font-family:var(--serif);font-size:1.15rem;display:block;margin-bottom:4px;}
+.home-nav button .d{font-size:.82rem;color:#C7CEDF;}
+
+/* Flashcards */
+.fc-controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px;align-items:center;}
+.fc-controls input[type=text]{
+  flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--line);background:var(--paper);
+  font-family:var(--sans);font-size:.9rem;border-radius:2px;color:var(--ink);
+}
+.chip{
+  all:unset;cursor:pointer;padding:7px 13px;font-size:.8rem;border:1px solid var(--line);
+  border-radius:20px;color:var(--ink-soft);background:var(--paper);
+}
+.chip.active{background:var(--ink);color:var(--parchment);border-color:var(--ink);}
+.fc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;}
+.flashcard{
+  perspective:1200px;height:170px;cursor:pointer;
+}
+.flashcard .inner{
+  position:relative;width:100%;height:100%;transition:transform .5s;
+  transform-style:preserve-3d;
+}
+.flashcard.flipped .inner{transform:rotateY(180deg);}
+.flashcard .face{
+  position:absolute;inset:0;backface-visibility:hidden;border-radius:3px;
+  padding:16px;display:flex;flex-direction:column;
+}
+.flashcard .front{background:var(--paper);border:1px solid var(--line);}
+.flashcard .front .cat{font-size:.68rem;color:var(--brass);margin-bottom:8px;}
+.flashcard .front .term{font-family:var(--serif);font-size:1.15rem;color:var(--ink);margin-top:auto;margin-bottom:auto;}
+.flashcard .front .hint{font-size:.72rem;color:#9c9382;margin-top:auto;}
+.flashcard .back{background:var(--ink);color:var(--parchment);transform:rotateY(180deg);overflow-y:auto;}
+.flashcard .back p{color:#DCE2EE;font-size:.82rem;margin:0;}
+.fc-actions{display:flex;gap:8px;margin-top:auto;padding-top:10px;}
+.fc-actions button{
+  all:unset;cursor:pointer;font-size:.68rem;padding:5px 9px;border-radius:12px;
+}
+.fc-actions .done{background:var(--good);color:#fff;}
+.fc-actions .later{background:rgba(255,255,255,.12);color:#DCE2EE;}
+.flashcard.mastered .front{border-color:var(--good);border-width:2px;}
+.flashcard.mastered .front .term::after{content:" ✓";color:var(--good);}
+
+/* Quiz */
+.quiz-setup{background:var(--paper);border:1px solid var(--line);padding:26px;border-radius:2px;max-width:560px;}
+.setup-group{margin-bottom:18px;}
+.setup-group label{display:block;font-size:.78rem;color:var(--brass);margin-bottom:8px;}
+.pill-row{display:flex;gap:8px;flex-wrap:wrap;}
+.pill{
+  all:unset;cursor:pointer;padding:8px 14px;border:1px solid var(--line);border-radius:2px;
+  font-size:.85rem;color:var(--ink-soft);
+}
+.pill.active{background:var(--ink);color:var(--parchment);border-color:var(--ink);}
+.start-btn{
+  all:unset;cursor:pointer;background:var(--brass);color:#fff;padding:12px 26px;
+  border-radius:2px;font-size:.9rem;margin-top:6px;display:inline-block;
+}
+.start-btn:hover{background:#8f6c30;}
+
+.quiz-bar{height:5px;background:var(--parchment-dark);border-radius:3px;overflow:hidden;margin-bottom:22px;}
+.quiz-bar .fill{height:100%;background:var(--brass);width:0%;transition:width .3s;}
+.q-meta{display:flex;justify-content:space-between;font-size:.78rem;color:var(--ink-soft);margin-bottom:10px;}
+.q-card{background:var(--paper);border:1px solid var(--line);padding:28px;border-radius:2px;}
+.q-topic{font-size:.72rem;color:var(--brass);margin-bottom:10px;}
+.q-text{font-family:var(--serif);font-size:1.25rem;margin-bottom:20px;}
+.opt{
+  display:block;width:100%;text-align:left;all:unset;cursor:pointer;
+  padding:13px 16px;border:1px solid var(--line);border-radius:2px;margin-bottom:10px;
+  font-size:.92rem;color:var(--ink);background:var(--paper);transition:background .15s,border-color .15s;
+}
+.opt:hover{border-color:var(--brass);}
+.opt.correct{background:var(--good-bg);border-color:var(--good);color:var(--good);}
+.opt.incorrect{background:var(--bad-bg);border-color:var(--bad);color:var(--bad);}
+.opt.disabled{cursor:default;}
+.feedback{margin-top:14px;padding:14px 16px;border-radius:2px;font-size:.86rem;display:none;}
+.feedback.show{display:block;}
+.feedback.right{background:var(--good-bg);color:var(--good);}
+.feedback.wrong{background:var(--bad-bg);color:var(--bad);}
+.q-nav{display:flex;justify-content:flex-end;margin-top:18px;}
+.next-btn{
+  all:unset;cursor:pointer;background:var(--ink);color:var(--parchment);padding:10px 22px;
+  border-radius:2px;font-size:.86rem;display:none;
+}
+.next-btn.show{display:inline-block;}
+
+.result-card{background:var(--paper);border:1px solid var(--line);padding:36px;border-radius:2px;text-align:center;}
+.result-card .score{font-family:var(--serif);font-size:3rem;color:var(--brass);}
+.result-card .label{color:var(--ink-soft);margin-bottom:20px;}
+
+/* Visualizations */
+.viz-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;}
+.viz-panel{display:none;background:var(--paper);border:1px solid var(--line);padding:30px;border-radius:2px;}
+.viz-panel.active{display:block;}
+.crit-wheel{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;}
+.crit-item{
+  border:1px solid var(--line);padding:16px;border-radius:2px;cursor:pointer;background:var(--parchment);
+  transition:background .15s;
+}
+.crit-item:hover,.crit-item.open{background:var(--ink);color:var(--parchment);}
+.crit-item .n{font-family:var(--serif);color:var(--brass-light);font-size:.85rem;}
+.crit-item h4{margin:6px 0;font-size:.95rem;font-family:var(--serif);}
+.crit-item .exp{font-size:.8rem;display:none;color:#DCE2EE;}
+.crit-item.open .exp{display:block;}
+.crit-item:not(.open) .exp{display:none;}
+
+.timeline{position:relative;padding-left:26px;border-left:2px solid var(--line);}
+.tl-item{position:relative;padding-bottom:30px;}
+.tl-item::before{content:'';position:absolute;left:-32px;top:2px;width:11px;height:11px;border-radius:50%;background:var(--brass);border:2px solid var(--paper);}
+.tl-item .yr{font-family:var(--serif);color:var(--brass);font-size:.95rem;}
+.tl-item h4{margin:4px 0;font-size:1rem;}
+.tl-item p{font-size:.85rem;margin:0;}
+
+.inst-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;}
+.inst-card{border:1px solid var(--line);background:var(--parchment);padding:14px;border-radius:2px;font-size:.85rem;}
+.inst-card b{display:block;font-family:var(--serif);font-size:.95rem;margin-bottom:4px;color:var(--ink);}
+
+.cond-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;}
+.cond-card{border:1px solid var(--brass-light);border-left:4px solid var(--brass);background:var(--parchment);padding:14px 16px;border-radius:2px;}
+.cond-card .w{height:6px;background:var(--parchment-dark);border-radius:3px;margin-top:8px;overflow:hidden;}
+.cond-card .w div{height:100%;background:var(--brass);}
+.cond-card p{font-size:.8rem;margin:6px 0 0;}
+
+table.cmp{width:100%;border-collapse:collapse;font-size:.86rem;}
+table.cmp th,table.cmp td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;}
+table.cmp th{background:var(--ink);color:var(--parchment);font-family:var(--serif);font-weight:500;}
+table.cmp tr:nth-child(even) td{background:var(--parchment);}
+
+.balance{display:flex;gap:18px;margin-top:6px;flex-wrap:wrap;}
+.bal-col{flex:1;min-width:240px;border-radius:2px;padding:18px;}
+.bal-col.pro{background:var(--good-bg);border:1px solid var(--good);}
+.bal-col.con{background:var(--bad-bg);border:1px solid var(--bad);}
+.bal-col h4{margin-top:0;font-family:var(--serif);}
+.bal-col ul{padding-left:18px;font-size:.85rem;margin:0;}
+.bal-col li{margin-bottom:8px;}
+
+/* Charts & punching bag */
+.chart-note{font-size:.75rem;color:#9c9382;margin-top:6px;font-style:italic;max-width:60ch;}
+.bag-wrap{max-width:340px;margin:0 auto;}
+.bag-wrap svg{width:100%;height:auto;display:block;}
+.bag-caption{text-align:center;font-size:.85rem;color:var(--ink-soft);margin-top:10px;max-width:52ch;margin-left:auto;margin-right:auto;}
+
+/* Temple / three pillars */
+.temple-wrap{max-width:520px;margin:0 auto;}
+.temple-wrap svg{width:100%;height:auto;display:block;}
+.temple-wrap .col-shape{transition:fill .25s, filter .25s;cursor:pointer;}
+.temple-wrap .col-shape:hover, .temple-wrap .col-shape.active{fill:var(--brass);filter:drop-shadow(0 0 6px rgba(168,129,60,.5));}
+.pillar-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:26px;}
+.pillar-card{background:var(--paper);border:1px solid var(--line);border-radius:2px;padding:18px 20px;cursor:pointer;transition:border-color .2s, transform .2s;}
+.pillar-card:hover{transform:translateY(-2px);}
+.pillar-card.active{border-color:var(--brass);border-width:2px;}
+.pillar-card .roman{font-family:var(--serif);color:var(--brass);font-size:1.3rem;}
+.pillar-card h4{margin:4px 0 10px;font-size:1.05rem;}
+.pillar-card .pblock{margin-bottom:10px;}
+.pillar-card .pblock .lbl{font-size:.68rem;color:var(--brass);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px;}
+.pillar-card .pblock p{margin:0;font-size:.83rem;color:var(--ink-soft);}
+.pillar-card .pblock{display:none;}
+.pillar-card.active .pblock{display:block;}
+
+/* Reading questions */
+.rq-item{background:var(--paper);border:1px solid var(--line);border-radius:2px;margin-bottom:14px;overflow:hidden;}
+.rq-head{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;padding:18px 20px;box-sizing:border-box;}
+.rq-head h3{margin:0;font-size:1.08rem;}
+.rq-head .arrow{color:var(--brass);font-size:1.1rem;transition:transform .2s;flex-shrink:0;margin-left:12px;}
+.rq-item.open .rq-head .arrow{transform:rotate(90deg);}
+.rq-body{max-height:0;overflow:hidden;transition:max-height .3s ease;}
+.rq-item.open .rq-body{max-height:900px;}
+.rq-body-inner{padding:0 20px 20px;display:grid;gap:14px;}
+.rq-block{border-left:3px solid var(--brass);padding:4px 0 4px 14px;}
+.rq-block .lbl{font-size:.72rem;color:var(--brass);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;}
+.rq-block p{margin:0;font-size:.88rem;color:var(--ink-soft);max-width:70ch;}
+
+/* Examples */
+.ex-card{position:relative;}
+.ex-card .flag{font-size:.72rem;color:var(--brass);margin-bottom:2px;}
+.debated-card{background:var(--paper);border:1px solid var(--brass-light);border-radius:2px;padding:20px 22px;margin-bottom:18px;}
+.debated-card .badge{display:inline-block;font-size:.68rem;background:var(--brass);color:#fff;padding:3px 9px;border-radius:10px;margin-bottom:10px;}
+.debated-card h4{margin:0 0 8px;font-family:var(--serif);font-size:1.1rem;}
+.debated-card .split{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;}
+.debated-card .split > div{flex:1;min-width:220px;font-size:.85rem;color:var(--ink-soft);}
+.debated-card .split .h{font-size:.72rem;color:var(--brass);margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em;}
+.history-card{background:var(--paper);border:1px solid var(--line);border-radius:2px;padding:20px 22px;margin-bottom:18px;}
+.history-card h4{margin:0 0 4px;font-family:var(--serif);font-size:1.1rem;}
+.history-card .yr{font-size:.75rem;color:var(--brass);margin-bottom:8px;}
+.history-card p{font-size:.87rem;margin:0 0 8px;color:var(--ink-soft);}
+.history-card .tie{font-size:.78rem;color:var(--ink);background:var(--parchment);padding:8px 12px;border-radius:2px;margin-top:8px;}
+.history-card .tie b{color:var(--brass);}
+
+/* XYZ-PSM */
+.xyz-layout{display:grid;grid-template-columns:1.1fr 0.9fr;gap:26px;align-items:start;margin-bottom:10px;}
+@media(max-width:820px){.xyz-layout{grid-template-columns:1fr;}}
+.xyz-scene-wrap{background:var(--paper);border:1px solid var(--line);border-radius:2px;padding:14px;}
+.xyz-scene-wrap svg{width:100%;height:auto;display:block;cursor:grab;touch-action:none;}
+.xyz-scene-wrap svg:active{cursor:grabbing;}
+.xyz-controls{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:.74rem;color:#9c9382;}
+.xyz-controls button{all:unset;cursor:pointer;font-size:.74rem;color:var(--brass);text-decoration:underline;}
+.xyz-detail{background:var(--ink);color:var(--parchment);border-radius:2px;padding:20px 22px;min-height:220px;}
+.xyz-detail .ph{color:#9FAAC4;font-size:.85rem;}
+.xyz-detail .name{font-family:var(--serif);font-size:1.3rem;color:#fff;margin-bottom:4px;}
+.xyz-detail .ref{font-size:.72rem;color:var(--brass-light);margin-bottom:12px;}
+.xyz-detail p.desc{color:#DCE2EE;font-size:.88rem;margin:0;}
+.xyz-detail .ax-block{border-left:3px solid var(--brass-light);padding:3px 0 3px 12px;margin-bottom:10px;}
+.xyz-detail .ax-block .lbl{font-size:.74rem;color:var(--brass-light);font-weight:600;margin-bottom:3px;}
+.xyz-detail .ax-block p{margin:0;font-size:.82rem;color:#DCE2EE;line-height:1.45;}
+.formula-box{background:var(--ink);color:#fff;border-radius:2px;padding:22px 26px;text-align:center;font-family:var(--serif);font-size:1.3rem;margin:18px 0;letter-spacing:.02em;}
+.formula-box .sub{font-family:var(--sans);font-size:.75rem;color:#9FAAC4;margin-top:8px;letter-spacing:0;}
+.caveat-box{background:var(--parchment-dark);border-left:4px solid var(--brass);padding:14px 18px;border-radius:2px;font-size:.85rem;color:var(--ink-soft);margin:16px 0;}
+.caveat-box b{color:var(--ink);}
+.party-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:16px;}
+.party-card{background:var(--paper);border:1px solid var(--line);border-radius:2px;padding:16px 18px;}
+.party-card .pn{font-family:var(--serif);font-size:1.05rem;}
+.party-card .pf{font-size:.72rem;color:var(--brass);margin:4px 0 8px;}
+.party-card p{margin:0;font-size:.83rem;color:var(--ink-soft);}
+.xyz-two-col{columns:2;column-gap:32px;}
+@media(max-width:760px){.xyz-two-col{columns:1;}}
+.xyz-two-col p{break-inside:avoid;}
+.xyz-mini-card{text-align:center;}
+.xyz-mini-card .mini-name{font-size:.82rem;font-weight:600;color:var(--ink);margin-top:6px;display:block;}
+.xyz-mini-card .mini-fi{font-size:.7rem;color:var(--brass);}
+.xyz-mini-card{cursor:pointer;}
+.xyz-tooltip{
+  position:fixed;z-index:60;max-width:300px;background:var(--ink);color:var(--parchment);
+  border-radius:2px;padding:16px 18px;box-shadow:0 10px 30px rgba(0,0,0,.4);
+  pointer-events:none;display:none;max-height:80vh;overflow-y:auto;
+}
+.xyz-tooltip.show{display:block;}
+.xyz-tooltip .tt-name{font-family:var(--serif);font-size:1.05rem;color:#fff;margin-bottom:10px;}
+.xyz-tooltip .ax-block{border-left:3px solid var(--brass-light);padding:3px 0 3px 12px;margin-bottom:9px;}
+.xyz-tooltip .ax-block .lbl{font-size:.72rem;color:var(--brass-light);font-weight:600;margin-bottom:2px;}
+.xyz-tooltip .ax-block p{margin:0;font-size:.8rem;color:#DCE2EE;line-height:1.4;}
+
+/* Dashboard */
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:30px;}
+.dash-card{background:var(--paper);border:1px solid var(--line);padding:20px;border-radius:2px;}
+.dash-card .big{font-family:var(--serif);font-size:2.2rem;color:var(--brass);}
+.dash-card .lbl{font-size:.78rem;color:var(--ink-soft);}
+.reset-link{all:unset;cursor:pointer;font-size:.8rem;color:var(--bad);text-decoration:underline;}
+
+/* mobile */
+@media(max-width:760px){
+  .app{flex-direction:column;}
+  .sidebar{width:100%;height:auto;position:relative;padding:16px 0;}
+  nav.navlist{flex-direction:row;overflow-x:auto;}
+  nav.navlist button{border-left:none;border-bottom:3px solid transparent;white-space:nowrap;}
+  nav.navlist button.active{border-left-color:transparent;border-bottom-color:var(--brass-light);}
+  .side-stats{display:none;}
+  main{padding:28px 20px 70px;}
+  h1{font-size:1.7rem;}
+}
+.lang-link{display:inline-block;margin-top:10px;font-size:.72rem;color:var(--brass-light);text-decoration:underline;text-underline-offset:2px;}
+.lang-link:hover{color:#fff;}
+</style>
+
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark">Post-Truth <em>&amp; Democracy</em></div>
+      <div class="sub">Study app · Farkas &amp; Schou (2020)</div>
+      <a class="lang-link" href="./" hreflang="sv" lang="sv">Svenska</a>
+    </div>
+    <nav class="navlist" id="nav">
+      <button data-section="home" class="active">Home</button>
+      <button data-section="flashcards">Key concepts</button>
+      <button data-section="quiz">Quiz</button>
+      <button data-section="viz">Visual explanations</button>
+      <button data-section="readingq">Reading questions: what, why, how</button>
+      <button data-section="examples">Real-world examples</button>
+      <button data-section="dashboard">My progress</button>
+    </nav>
+    <div class="side-stats">
+      <div class="row"><span>Concepts done</span><b id="statFcDone">0/24</b></div>
+      <div class="row"><span>Quiz answered</span><b id="statQuizDone">0</b></div>
+      <div class="row"><span>Accuracy</span><b id="statAcc">—</b></div>
+    </div>
+  </aside>
+
+  <main>
+
+    <!-- HOME -->
+    <section id="sec-home" class="active">
+      <div class="home-hero">
+        <div class="kicker">Routledge, 2020</div>
+        <h1>Post-Truth, Fake News and Democracy</h1>
+        <p class="lede">Johan Farkas and Jannick Schou do not ask whether fake news and post-truth really threaten democracy — instead they ask: <i>why</i> has this particular narrative become so dominant, and which political assumptions does it rest on? Taking Emmanuel Macron’s 2018 speech to the US Congress as their starting point ("without truth there is no real democracy"), they show how a seemingly self-evident chain — reason, truth, reality, rationality, democracy — silently shapes the entire current debate.</p>
+        <p class="lede">Drawing on the radical democratic theory of Chantal Mouffe, Ernesto Laclau and Jacques Rancière, the book argues that the solution is not more <i>truthful</i> politics but more <i>democratic</i> politics — a politics that makes room for genuine disagreement, emotions and competing visions, rather than demanding consensus around a shared truth.</p>
+      </div>
+
+      <h2>The book’s central turn</h2>
+      <div class="transform-row">
+        <div class="transform-card">
+          <div class="num">I</div>
+          <h4>The crisis narrative</h4>
+          <p>The dominant notion that democracy is threatened by fake news and alternative facts — and that the remedy is to restore reason and truth.</p>
+        </div>
+        <div class="transform-card">
+          <div class="num">II</div>
+          <h4>The discourse analysis</h4>
+          <p>The book does not ask whether the crisis narrative is true, but how it is used politically — and what it renders invisible.</p>
+        </div>
+        <div class="transform-card">
+          <div class="num">III</div>
+          <h4>The radical democratic response</h4>
+          <p>With Mouffe, Laclau and Rancière: democracy is about an agonistic struggle over meaning, not about consensus around a given truth.</p>
+        </div>
+      </div>
+
+      <h2 style="margin-top:34px;">Keep studying</h2>
+      <div class="home-nav">
+        <button data-goto="flashcards"><span class="t">Key concepts</span><span class="d">24 flashcards — flip, search and filter by category.</span></button>
+        <button data-goto="quiz"><span class="t">Quiz</span><span class="d">60 questions across nine themes, in any length you like.</span></button>
+        <button data-goto="viz"><span class="t">Visual explanations</span><span class="d">Interactive diagrams of the conceptual chain, the democratic paradox and agonism.</span></button>
+        <button data-goto="readingq"><span class="t">Reading questions: what, why, how</span><span class="d">Three key questions to take with you while reading, with in-depth answers.</span></button>
+        <button data-goto="examples"><span class="t">Real-world examples</span><span class="d">Concrete cases that show the theory in practice.</span></button>
+        <button data-goto="dashboard"><span class="t">My progress</span><span class="d">See your statistics and reset your saved results.</span></button>
+      </div>
+    </section>
+
+    <!-- FLASHCARDS -->
+    <section id="sec-flashcards">
+      <h1>Key concepts</h1>
+      <p class="lede">Click a card to flip it. Mark it as done or save it for review — your progress is saved automatically.</p>
+      <div class="fc-controls">
+        <input type="text" id="fcSearch" placeholder="Search concepts…">
+      </div>
+      <div class="fc-controls" id="fcFilters"></div>
+      <div class="fc-grid" id="fcGrid"></div>
+    </section>
+
+    <!-- QUIZ -->
+    <section id="sec-quiz">
+      <h1>Quiz</h1>
+      <div id="quizSetup" class="quiz-setup">
+        <div class="setup-group">
+          <label>Theme</label>
+          <div class="pill-row" id="topicPills"></div>
+        </div>
+        <div class="setup-group">
+          <label>Number of questions</label>
+          <div class="pill-row" id="lengthPills">
+            <button class="pill" data-len="10">10</button>
+            <button class="pill active" data-len="25">25</button>
+            <button class="pill" data-len="50">50</button>
+            <button class="pill" data-len="all">All</button>
+          </div>
+        </div>
+        <button class="start-btn" id="startQuizBtn">Start quiz</button>
+      </div>
+
+      <div id="quizPlay" style="display:none;">
+        <div class="q-meta"><span id="qCounter"></span><span id="qScore"></span></div>
+        <div class="quiz-bar"><div class="fill" id="quizFill"></div></div>
+        <div class="q-card">
+          <div class="q-topic" id="qTopic"></div>
+          <div class="q-text" id="qText"></div>
+          <div id="qOpts"></div>
+          <div class="feedback" id="qFeedback"></div>
+          <div class="q-nav"><button class="next-btn" id="nextBtn">Next question →</button></div>
+        </div>
+      </div>
+
+      <div id="quizResult" style="display:none;">
+        <div class="result-card">
+          <div class="score" id="resultScore"></div>
+          <div class="label" id="resultLabel"></div>
+          <button class="start-btn" id="retryBtn">New quiz</button>
+        </div>
+        <div id="resultChartWrap" style="margin-top:26px;"></div>
+      </div>
+    </section>
+
+    <!-- VISUALIZATIONS -->
+    <section id="sec-viz">
+      <h1>Visual explanations</h1>
+      <div class="viz-tabs" id="vizTabs">
+        <button class="pill active" data-viz="chain">The conceptual chain</button>
+        <button class="pill" data-viz="paradox">The democratic paradox</button>
+        <button class="pill" data-viz="agonism">The agonism spectrum</button>
+        <button class="pill" data-viz="compare">Deliberative vs. agonistic democracy</button>
+        <button class="pill" data-viz="timeline">Timeline</button>
+      </div>
+
+      <div class="viz-panel active" id="viz-chain">
+        <h3>The conceptual chain in Macron’s speech</h3>
+        <p>The book shows how the post-truth narrative silently links five concepts in a seemingly self-evident chain. Click each link to see the book’s critique of it.</p>
+        <div class="crit-wheel" id="chainWheel"></div>
+        <p class="chart-note">The chain is taken from Macron’s 2018 speech to the US Congress: "without reason, without truth, there is no real democracy, because democracy is about true choices and rational decisions."</p>
+      </div>
+
+      <div class="viz-panel" id="viz-paradox">
+        <h3>The democratic paradox</h3>
+        <p>Chantal Mouffe’s concept for a tension that, in her view, can never be fully resolved — only managed.</p>
+        <div class="balance">
+          <div class="bal-col pro">
+            <h4>Popular sovereignty</h4>
+            <ul>
+              <li>The idea that the people, as a collective, should govern themselves.</li>
+              <li>Emphasises participation, the will of the majority and political mobilisation.</li>
+              <li>Risk if pushed too far: tyranny of the majority, no limits on power.</li>
+            </ul>
+          </div>
+          <div class="bal-col con">
+            <h4>Liberal principles</h4>
+            <ul>
+              <li>Rule of law, individual rights, separation of powers, expertise.</li>
+              <li>Limits what the majority can decide, protects minorities.</li>
+              <li>Risk if pushed too far: technocracy, the will of the people is sidelined.</li>
+            </ul>
+          </div>
+        </div>
+        <p style="margin-top:14px;"><b>Mouffe’s point:</b> According to the book, the post-truth narrative tries to resolve this paradox by making "truth and reason" the answer key — but this only risks concealing the paradox, not resolving it.</p>
+      </div>
+
+      <div class="viz-panel" id="viz-agonism">
+        <h3>Three ways of handling political disagreement</h3>
+        <p>Mouffe’s agonistic model sits between two extremes. Click each position to read more.</p>
+        <div class="crit-wheel" id="agonismWheel"></div>
+      </div>
+
+      <div class="viz-panel" id="viz-compare">
+        <h3>Deliberative democracy versus agonistic democracy</h3>
+        <table class="cmp">
+          <tr><th>Question</th><th>Deliberative democracy (Habermas)</th><th>Agonistic democracy (Mouffe)</th></tr>
+          <tr><td>The aim of democracy</td><td>Rational dialogue leading to consensus through "the force of the better argument".</td><td>To give legitimate space to constant, never-ending political struggle and disagreement.</td></tr>
+          <tr><td>View of emotions/affect</td><td>Often seen as a disruptive element that should be toned down in favour of reasoned arguments.</td><td>Seen as a necessary, unavoidable part of all political mobilisation.</td></tr>
+          <tr><td>View of opponents</td><td>Potential dialogue partners on the way to shared understanding.</td><td>Legitimate adversaries in an ongoing power struggle — not enemies, but not future like-minded allies either.</td></tr>
+          <tr><td>Risk the book points to</td><td>Risks dismissing anyone who does not join the consensus as irrational or ignorant.</td><td>Risks, if agonism slides into antagonism, undermining the common playing field altogether.</td></tr>
+        </table>
+      </div>
+
+      <div class="viz-panel" id="viz-timeline">
+        <h3>Key moments of the post-truth era</h3>
+        <div class="timeline" id="ptTimeline"></div>
+      </div>
+    </section>
+
+    <!-- READING QUESTIONS -->
+    <section id="sec-readingq">
+      <h1>Reading questions: what, why, how</h1>
+      <p class="lede">Three questions to keep in mind throughout your reading. Click a question to open a three-part in-depth discussion.</p>
+      <div id="rqList"></div>
+    </section>
+
+    <!-- REAL WORLD EXAMPLES -->
+    <section id="sec-examples">
+      <h1>Real-world examples</h1>
+      <p class="lede">The book’s concepts become clearer with concrete, verifiable examples from public debate.</p>
+
+      <h2 style="margin-top:8px;">The crisis narrative in practice</h2>
+      <p>Concrete statements and events that, according to the book, illustrate the dominant post-truth narrative.</p>
+      <div class="cond-grid" id="exCrisis"></div>
+
+      <h2 style="margin-top:34px;">The concepts as political weapons</h2>
+      <div id="exWeapon"></div>
+
+      <h2 style="margin-top:34px;">A contested perspective</h2>
+      <p>The book’s own theoretical position is itself part of an ongoing academic debate — it is worth knowing the counterarguments too.</p>
+      <div id="exDebated"></div>
+
+      <h2 style="margin-top:34px;">Theoretical roots</h2>
+      <div id="exTheory"></div>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section id="sec-dashboard">
+      <h1>My progress</h1>
+      <p class="lede">Your statistics are saved locally in your browser between visits.</p>
+      <div class="dash-grid">
+        <div class="dash-card"><div class="big" id="dashFcDone">0</div><div class="lbl">Concepts marked as done</div></div>
+        <div class="dash-card"><div class="big" id="dashFcLater">0</div><div class="lbl">Saved for review</div></div>
+        <div class="dash-card"><div class="big" id="dashQuizAnswered">0</div><div class="lbl">Quiz questions answered in total</div></div>
+        <div class="dash-card"><div class="big" id="dashQuizAcc">—</div><div class="lbl">Overall accuracy</div></div>
+      </div>
+      <button class="reset-link" id="resetBtn">Reset all saved progress</button>
+    </section>
+
+  </main>
+</div>
+<script>
+/* ============ DATA ============ */
+const flashcardsData = [
+ {t:"Post-truth",cat:"Basic concepts",d:"An umbrella term for an alleged contemporary political culture in which objective facts are less influential in shaping public opinion than emotions and personal beliefs. Farkas and Schou do not examine whether this is accurate, but how the concept itself is used politically."},
+ {t:"Fake news",cat:"Basic concepts",d:"A concept that became globally central after Donald Trump’s 2016 election victory, when Trump himself used it as a political weapon against established news media. The book shows that the concept does not merely describe disinformation but also operates performatively as a political battle-axe."},
+ {t:"Alternative facts",cat:"Basic concepts",d:"An expression that became a symbol of the post-truth era after Trump’s adviser Kellyanne Conway used it in 2017 to defend false claims about the crowd size at his inauguration. Conway explicitly appealed to party loyalty rather than rationality — which the book describes as a signal of entirely new rules of the game for political debate."},
+ {t:"The post-truth narrative (the crisis narrative)",cat:"Basic concepts",d:"The dominant notion — spread by politicians, journalists and researchers among others — that democracy worldwide is undergoing a deep crisis caused by fake news and alternative facts. The book does not question whether the narrative is true, but the political assumptions it rests on."},
+ {t:"The conceptual chain",cat:"Basic concepts",d:"Farkas and Schou show how the post-truth narrative, as in Emmanuel Macron’s 2018 speech to the US Congress, links five concepts in a seemingly self-evident chain: reason, truth, reality, rationality and democracy — as if democracy were only possible through precisely these."},
+ {t:"Discourse analysis",cat:"Method",d:"The book’s main method: examining how concepts such as post-truth and fake news are used and constructed in language, rather than judging whether they accurately describe reality."},
+ {t:"Performativity",cat:"Method",d:"The idea that concepts such as \"fake news\" do not merely describe a reality but actively help create the political reality they speak of — for example by redefining which media are perceived as legitimate."},
+ {t:"Chantal Mouffe",cat:"Theorists",d:"Belgian political theorist whose concepts of the democratic paradox and agonistic pluralism are central to the book’s alternative view of democracy — beyond reason and consensus alone."},
+ {t:"Ernesto Laclau",cat:"Theorists",d:"Argentine political theorist who, together with Chantal Mouffe, developed discourse theory and the concept of hegemony in the book \"Hegemony and Socialist Strategy\" (1985) — the idea that politics is about the struggle to give meaning to social concepts, not about uncovering an already given truth."},
+ {t:"Jacques Rancière",cat:"Theorists",d:"French philosopher whose ideas about \"the political\" and critique of post-politics contribute to the book’s argument that genuine politics requires disagreement (dissensus) and resistance, not consensus."},
+ {t:"The democratic paradox",cat:"Basic concepts",d:"Chantal Mouffe’s concept for the inherent tension between popular sovereignty (the people should rule) and liberal principles (rule of law, individual rights, expert governance) — a tension the book argues cannot and should not be fully \"resolved\" away."},
+ {t:"Agonistic pluralism",cat:"Basic concepts",d:"Mouffe’s model of democracy in which political opponents are seen as legitimate \"adversaries\" in an ongoing, never-ending struggle over power and meaning — rather than enemies to be defeated or partners to reach consensus with."},
+ {t:"Hegemony",cat:"Basic concepts",d:"Laclau and Mouffe’s concept for how a particular political interpretation of reality (for example the post-truth narrative) becomes dominant and appears self-evident, even though it is only one of several possible interpretations."},
+ {t:"Post-politics",cat:"Basic concepts",d:"A condition in which genuine political disagreement is replaced by technocratic management and apparent consensus — where major political issues are treated as already settled technical problems rather than legitimate matters of contention. The book links this to decades of neoliberal politics: collective solutions have been replaced by individualism, welfare by austerity, and citizens’ voices by market logic. The title of the book’s sixth chapter examines the relationship between post-truth and post-politics."},
+ {t:"Deliberative democracy",cat:"Basic concepts",d:"The model of democracy — associated in particular with Jürgen Habermas — that emphasises rational dialogue and consensus through \"the force of the better argument\". The book argues that the post-truth narrative tacitly presupposes precisely this model as the only valid democratic ideal."},
+ {t:"The post-truth plague (the disease metaphor)",cat:"Basic concepts",d:"The post-truth debate is often described in the language of disease — as a \"plague\", a \"virus\" or an \"epidemic\". Researchers speak of mapping \"fake news pathogens\", developing a \"vaccine\" against disinformation and \"inoculating\" citizens. The book argues that this metaphor says more about the emotional climate of the debate than about the actual structure of the phenomenon."},
+ {t:"The three villains",cat:"Basic concepts",d:"In its review of the post-truth narrative, the book identifies three recurring \"villains\" blamed for the crisis: journalism (failing in its mission), social media (echo chambers, filter bubbles, trolls and bots) and the citizens/masses themselves (accused of trusting emotions more than facts)."},
+ {t:"Trump’s Fake News Awards",cat:"Examples",d:"In January 2018 Trump launched \"The Highly-Anticipated 2017 Fake News Awards\", a top-ten list of media outlets he claimed spread fake news — with the New York Times in first place. A concrete example of how he systematically turned the concept of fake news against established media he disliked."},
+ {t:"Macron’s law against information manipulation (2018)",cat:"Examples",d:"After his speech on the soul of democracy, Macron pushed through French legislation giving judges the power to rapidly block content deemed false during election periods, along with requirements for greater transparency around sponsored content."},
+ {t:"The four solutions (Chapter 7)",cat:"Basic concepts",d:"In Chapter 7 the book critically examines four recurring types of proposed solutions to the post-truth crisis — including moral condemnation of those who think differently, technical/algorithmic solutions, and calls to restore the authority of experts and journalists. The book argues that several of these risk deepening post-politics rather than strengthening democracy."},
+ {t:"Truth: a necessary but not sufficient condition",cat:"Basic concepts",d:"The book’s important qualification in the final chapter: the authors do not want to throw truth and facts overboard. Truth and informed debate are necessary for democracy — but not sufficient in themselves. Merely \"restoring truth\" does not build the political alternatives needed to address real societal problems."},
+ {t:"\"The soul of democracy\" (Macron’s speech)",cat:"Examples",d:"Emmanuel Macron’s 2018 speech to the US Congress, in which he described fake news as a virus threatening the soul of democracy, is used in the book’s introduction as the clearest example of the \"crisis narrative\" the authors go on to analyse and question."},
+ {t:"Trump’s rhetorical war on the media",cat:"Examples",d:"Donald Trump’s use of the term \"fake news\" to discredit established news media after his 2016 election victory — an example the authors themselves had previously researched (Farkas &amp; Schou, 2018) and the starting point for fake news as a globally widespread concept."},
+ {t:"More democratic politics, not more truthful politics",cat:"Basic concepts",d:"The book’s central conclusion: the solution to the post-truth era is not to strive for more \"truthful\" politics grounded in objective rationality, but to strive for more democratic politics — politics that includes and gives voice to more perspectives and conflicts."},
+];
+
+const questionsData = [
+ // A. Post-truth and fake news as concepts
+ {topic:"Post-truth and fake news as concepts",q:"Which speech is used as the book’s opening example of the post-truth narrative?",a:["Emmanuel Macron’s speech to the US Congress in 2018","Barack Obama’s farewell address in 2017","Angela Merkel’s New Year speech in 2018","Donald Trump’s inaugural address in 2017"],c:0,e:"Macron described fake news as a “virus” threatening the soul of democracy — a speech the authors use to illustrate the dominant crisis narrative."},
+ {topic:"Post-truth and fake news as concepts",q:"According to the book, what does Macron mean when he says that democracy requires true choices and rational decisions?",a:["That democracy is presumed to require rational, truth-based decisions in order to count as “real”","That democracy can only exist in France","That democracy requires agreement among all parties","That democracy is impossible without social media"],c:0,e:"The book analyses precisely this statement as a clear formulation of the underlying, rarely questioned link between truth and democracy."},
+ {topic:"Post-truth and fake news as concepts",q:"Which expression became a symbol of the post-truth era after being used to defend false claims about the crowd size at Trump’s 2017 inauguration?",a:["“Alternative facts”","“Faked news”","“Deep state”","“Silent majority”"],c:0,e:"The expression, coined by an adviser to Trump, quickly became a central reference point in the debate about truth and politics."},
+ {topic:"Post-truth and fake news as concepts",q:"According to the book, after which event did “fake news” become a central concept in global public discourse?",a:["Donald Trump’s 2016 election victory","The 2016 Brexit referendum","The 2008 financial crisis","Edward Snowden’s revelations in 2013"],c:0,e:"Trump began using the concept as a purely political weapon against established media he disliked."},
+ {topic:"Post-truth and fake news as concepts",q:"What is the book’s position on whether fake news and disinformation pose a real problem for democracy?",a:["The authors do not deny that it is a problem — but it is not the main question they examine","They argue that fake news is an invented problem with no real basis","They argue that fake news is purely positive for democracy","They do not address the question at all"],c:0,e:"The book explicitly makes clear that it does not question that disinformation is a real problem — but the focus is on how the debate about it is conducted."},
+ {topic:"Post-truth and fake news as concepts",q:"What kind of analysis does the book mainly use to examine the post-truth debate?",a:["Discourse analysis of public statements, texts and debates","Quantitative surveys","Experimental laboratory research","Econometric modelling"],c:0,e:"The authors focus on how language is used to construct and give meaning to concepts such as post-truth and fake news."},
+ {topic:"Post-truth and fake news as concepts",q:"According to the book, what does the concept of “fake news” do beyond simply describing false information?",a:["It operates performatively — it helps shape which media are perceived as legitimate or not","It has no effect at all on political reality","It objectively reveals which news is true","It is used only by journalists themselves"],c:0,e:"The book stresses that the concept actively takes part in creating the political reality it claims merely to describe."},
+
+ // B. The book's method and core thesis
+ {topic:"The book’s method and core thesis",q:"What is the book’s central thesis about the solution to the post-truth problem?",a:["The solution is not more “truthful” politics, but more democratic politics","The solution is to abolish social media entirely","The solution is to let experts govern instead of elected representatives","The solution is to ban all forms of opinion-shaping"],c:0,e:"The authors argue that a focus on “truth” risks marginalising legitimate political conflicts and voices."},
+ {topic:"The book’s method and core thesis",q:"What is the book’s main critique of the dominant post-truth narrative?",a:["That it tacitly equates democracy with reason, rationality and truth alone","That it exaggerates how much fake news is actually spread","That it is too technical and detailed","That it completely ignores social media"],c:0,e:"The book argues that this assumption is politically charged and normatively risky, rather than a neutral description of what democracy is."},
+ {topic:"The book’s method and core thesis",q:"According to the book, what does the view of democracy as “truth and reason” risk doing to populist movements?",a:["Dismissing them as irrational threats rather than as legitimate political expressions of discontent","Automatically giving them more influence","Banning them entirely","Nothing changes for them at all"],c:0,e:"The book warns that this view risks depoliticising legitimate conflicts by labelling them a knowledge problem rather than a political question."},
+ {topic:"The book’s method and core thesis",q:"Which three theorists does the book highlight in particular as inspiration for its alternative concept of democracy?",a:["Chantal Mouffe, Ernesto Laclau and Jacques Rancière","John Rawls, Jürgen Habermas and Robert Dahl","Karl Marx, Max Weber and Émile Durkheim","Michel Foucault, Judith Butler and Slavoj Žižek"],c:0,e:"These three belong to the tradition of radical and agonistic democratic theory that the book builds on."},
+ {topic:"The book’s method and core thesis",q:"According to the book, what is democracy built on, if not on facts and reason alone?",a:["Affect, emotions and competing visions of how society should be organised","Legal texts alone","Economic incentives alone","Pure randomness"],c:0,e:"The book, referring to Mouffe, stresses that politics always involves passion and identification, not just reasoned arguments."},
+ {topic:"The book’s method and core thesis",q:"What did Farkas and Schou already publish together in 2018 that laid the groundwork for this book’s broader argument?",a:["Research on how the concept of fake news was used politically by Trump","A statistics textbook","A novel about disinformation","A biography of Emmanuel Macron"],c:0,e:"Their earlier research (Farkas & Schou, 2018) on fake news rhetoric is an important starting point for this book’s broader argument."},
+ {topic:"The book’s method and core thesis",q:"According to the book, what are researchers themselves doing when they write about post-truth and fake news?",a:["They actively take part in constructing and giving meaning to these concepts, rather than just neutrally describing them","They are completely objective and outside the political debate","They have no influence at all on the debate","They can never have any opinion on the subject"],c:0,e:"The book, influenced by Laclau and Mouffe, argues that research is never fully neutral but always situated within certain understandings of what the world is."},
+
+ // C. Discourse theory — Laclau, Mouffe, hegemony
+ {topic:"Discourse theory: Laclau, Mouffe, hegemony",q:"What is Laclau and Mouffe’s term for how a particular political interpretation becomes dominant and appears self-evident?",a:["Hegemony","Consensus","Legitimacy","Sovereignty"],c:0,e:"Hegemony describes how one of several possible interpretations of reality “wins” and becomes prevailing, without thereby being the only true one."},
+ {topic:"Discourse theory: Laclau, Mouffe, hegemony",q:"Which academic tradition does Laclau and Mouffe’s joint work belong to?",a:["Discourse theory and post-Marxist political theory","Rational choice electoral research","Classical institutional economics","Evolutionary biology"],c:0,e:"Their work “Hegemony and Socialist Strategy” (1985) laid the foundation for the discourse-theoretical approach the book builds on."},
+ {topic:"Discourse theory: Laclau, Mouffe, hegemony",q:"According to the discourse theory the book uses, are political concepts such as “democracy” or “fake news” fixed and unambiguous?",a:["No — their meaning is always the object of political struggle and reinterpretation","Yes, they have a single, objective meaning","Yes, but only in academic contexts","The question is irrelevant to discourse theory"],c:0,e:"Discourse theory holds that the meaning of central political concepts is never definitively fixed but constantly contested."},
+ {topic:"Discourse theory: Laclau, Mouffe, hegemony",q:"What does Chantal Mouffe call the inherent tension between popular sovereignty and liberal principles such as the rule of law and individual rights?",a:["The democratic paradox","The legitimacy gap","The representation dilemma","The institutional trap"],c:0,e:"Mouffe argues that this paradox cannot and should not be “resolved” away entirely, but is a permanent part of democratic politics."},
+ {topic:"Discourse theory: Laclau, Mouffe, hegemony",q:"What does Mouffe’s concept of “agonistic pluralism” mean?",a:["Seeing political opponents as legitimate “adversaries” in an ongoing struggle, rather than as enemies or consensus partners","That all political conflicts should be settled by voting","That democracy requires a single opinion to win permanently","That political parties should be banned from competing for power"],c:0,e:"Agonism differs both from outright hostility (antagonism) and from the pursuit of complete consensus."},
+ {topic:"Discourse theory: Laclau, Mouffe, hegemony",q:"According to Laclau and Mouffe, what is the real “object” of politics?",a:["The mobilisation and hegemonisation of the social field of meaning","Only the allocation of the state budget","The choice of head of government","Foreign policy negotiations"],c:0,e:"Politics, according to this tradition, is fundamentally about the struggle over who gets to define what different concepts and social issues mean."},
+ {topic:"Discourse theory: Laclau, Mouffe, hegemony",q:"Which book is regarded as the foundational text of Laclau and Mouffe’s discourse theory?",a:["“Hegemony and Socialist Strategy” (1985)","“The Communist Manifesto”","“On Democracy”","“The Origins of Totalitarianism”"],c:0,e:"The book introduced concepts such as hegemony, discourse and radical democracy that have since become central in the field."},
+
+ // D. The democratic paradox and agonistic pluralism
+ {topic:"The democratic paradox and agonistic pluralism",q:"Which tension does the democratic paradox capture most fundamentally?",a:["Between popular rule (the people should decide) and liberal constraints (rights, rule of law, expertise)","Between right and left in economic policy","Between local and national politics","Between monarchy and republic"],c:0,e:"According to Mouffe, this tension is built into all modern liberal democracies."},
+ {topic:"The democratic paradox and agonistic pluralism",q:"Does Mouffe argue that the democratic paradox should or can be resolved once and for all?",a:["No — it is an ever-present part of democratic politics that must be managed, not eliminated","Yes, through a single constitutional reform","Yes, by abolishing elections","The question is not relevant to her theory"],c:0,e:"According to Mouffe, trying to “resolve” the paradox entirely risks leading either to pure technocracy or to unchecked majority power."},
+ {topic:"The democratic paradox and agonistic pluralism",q:"What distinguishes “agonism” from “antagonism” in Mouffe’s work?",a:["Agonism sees opponents as legitimate rivals; antagonism sees them as enemies who must be eliminated","Agonism requires complete consensus; antagonism does not","They are synonyms with no difference","Antagonism only concerns economic policy"],c:0,e:"Mouffe’s point is that democracies should transform potentially destructive antagonism into constructive agonism, rather than pretending the conflict does not exist."},
+ {topic:"The democratic paradox and agonistic pluralism",q:"According to agonistic pluralism, what is the danger of striving for complete political consensus?",a:["It risks rendering legitimate disagreements invisible and making them appear undemocratic or irrational","It makes decision-making too fast","According to the theory there is no danger at all","It automatically strengthens minority rights"],c:0,e:"Mouffe warns that consensus often merely conceals whose perspective has become dominant (hegemonic), rather than genuinely including all voices."},
+ {topic:"The democratic paradox and agonistic pluralism",q:"According to the book, where does the post-truth narrative’s ideal of “reason and truth” fit into the agonistic model?",a:["It corresponds rather to a pursuit of consensus, which agonistic theory sees as problematic if made the only valid ideal","It is identical to agonistic pluralism","Agonistic theory has nothing to say about this","It strengthens agonistic pluralism"],c:0,e:"The book uses precisely this tension to criticise the post-truth narrative’s narrow democratic ideal."},
+ {topic:"The democratic paradox and agonistic pluralism",q:"Which emotion or driving force does Mouffe consider necessary, rather than a problem, in democratic politics?",a:["Passion and affective identification with political projects","Total indifference","Pure calculating self-interest","Bureaucratic neutrality"],c:0,e:"Mouffe argues that attempts to purge passion and emotion from politics risk making it less democratic, not more."},
+ {topic:"The democratic paradox and agonistic pluralism",q:"According to the book, what risks happening if all political opponents are seen merely as “ignorant” or “misled by fake news”?",a:["Their political standpoint is dismissed instead of being engaged with as a legitimate (if disagreeing) political position","They are automatically proven right on the issue","Nothing in particular happens","They automatically become more influential"],c:0,e:"This is the core of the book’s concern about how the post-truth narrative can undermine agonistic pluralism."},
+
+ // E. Post-politics and Rancière
+ {topic:"Post-politics and Rancière",q:"Roughly, what does the concept of “post-politics” mean, as used by thinkers such as Rancière and Mouffe?",a:["A condition in which genuine political disagreement is replaced by technocratic management and apparent consensus","A future politics that does not yet exist","Politics conducted solely via social media","Another word for direct democracy"],c:0,e:"In a post-political condition, major social issues are treated as already settled technical problems rather than legitimate matters of contention."},
+ {topic:"Post-politics and Rancière",q:"Which French philosopher is particularly associated with the concept of “the political” and the critique of post-politics?",a:["Jacques Rancière","Michel Foucault","Jean-Paul Sartre","Jacques Derrida"],c:0,e:"Rancière’s work on disagreement (“dissensus”) as the core of genuine politics is central to the book’s argument."},
+ {topic:"Post-politics and Rancière",q:"What is the title of the book’s sixth chapter, which examines the relationship between post-truth and post-politics?",a:["“Post-truth and Post-politics: Splitting the Difference”","“The End of Truth”","“Democracy in the Digital Age”","“Fake News Forever”"],c:0,e:"The chapter opens the book’s second part, “Out of Post-truth Worlds”."},
+ {topic:"Post-politics and Rancière",q:"According to the post-political critique, what risks happening to major ideological issues in a post-political society?",a:["They are turned into technical management issues for experts to solve, rather than political choices between different values","They disappear entirely from public discourse","They are automatically solved by the market","They become more important than ever"],c:0,e:"This is precisely the development Rancière and Mouffe warn against."},
+ {topic:"Post-politics and Rancière",q:"According to the book, how do post-truth and post-politics differ as diagnoses of contemporary democratic problems?",a:["They are related but distinct — post-truth focuses on truth/knowledge, post-politics on suppressed conflict/disagreement","They are completely identical concepts","Post-politics is only about economics","Post-truth is a precursor to democracy, post-politics its opposite"],c:0,e:"The title of Chapter 6, “Splitting the Difference”, refers precisely to untangling the relationship between these two closely related but different concepts."},
+ {topic:"Post-politics and Rancière",q:"What does Rancière advocate as the core of genuine political activity?",a:["Disagreement (dissensus) that makes visible those who otherwise do not count or are not heard in the prevailing order","Complete consensus among all parties","Technocratic expert rule","The abolition of elections"],c:0,e:"For Rancière, politics is fundamentally a disruption of the existing order, not a way of administering it."},
+
+ // F. Deliberative democracy and its critique
+ {topic:"Deliberative democracy and its critique",q:"Which thinker is most strongly associated with the deliberative model of democracy that the book partly criticises?",a:["Jürgen Habermas","Karl Marx","Friedrich Hayek","Antonio Gramsci"],c:0,e:"Habermas emphasises rational dialogue and consensus through “the force of the better argument” as the core of democracy."},
+ {topic:"Deliberative democracy and its critique",q:"In brief, what characterises deliberative democratic theory?",a:["Its emphasis on rational public dialogue that should lead to consensus grounded in good arguments","Its emphasis on avoiding all public debate","Its emphasis on letting only experts vote","Its emphasis on pure majority voting without discussion"],c:0,e:"Critics such as Mouffe see this model as insufficient because it underestimates the role of conflict and emotion in politics."},
+ {topic:"Deliberative democracy and its critique",q:"According to the book, which democratic ideal does the post-truth narrative tacitly presuppose?",a:["A deliberative ideal in which rational dialogue and truth are the basis of legitimate political decisions","A purely authoritarian ideal","No particular ideal at all","An anarchist ideal without any governance"],c:0,e:"The book argues that this assumption is rarely made explicit, yet it shapes the entire debate about fake news and democracy."},
+ {topic:"Deliberative democracy and its critique",q:"What is a central critique that agonistic democratic theory directs at deliberative democratic theory?",a:["That it underestimates how much power, conflict and emotion actually shape political decisions","That it is too driven by emotion","That it requires too much violence","That it has no interest whatsoever in rationality"],c:0,e:"Agonists argue that deliberative theory risks concealing power relations behind a facade of “reasonable” consensus."},
+ {topic:"Deliberative democracy and its critique",q:"Would Habermas and Mouffe agree that consensus should be the ultimate goal of democracy?",a:["No — they differ here; Habermas emphasises consensus through reason, Mouffe questions consensus as an ideal","Yes, they fully agree","The question is irrelevant to both of them","Both reject the idea of democracy entirely"],c:0,e:"This difference is key to understanding why the book leans towards the agonistic rather than the deliberative tradition."},
+ {topic:"Deliberative democracy and its critique",q:"According to the book, what does a one-sided focus on “rational dialogue” as the solution to post-truth risk rendering invisible?",a:["Structural power differences and legitimate emotional/identity-based political driving forces","The importance of voting in general elections","The need for independent courts","The existence of political parties"],c:0,e:"This is one of the book’s main objections to seeing post-truth solely as a knowledge problem that can be solved with “better information”."},
+
+ // G. The US case and populism
+ {topic:"The US case and populism",q:"Which country is used as the main empirical example in the book’s fourth chapter, “US Politics in Post-truth Worlds”?",a:["The United States","The United Kingdom","Hungary","Brazil"],c:0,e:"The chapter title states directly that the US political situation after 2016 is the focus."},
+ {topic:"The US case and populism",q:"According to the book, what risks happening when populist movements are described solely as products of “disinformation” or “ignorance”?",a:["Their actual political motives (often rooted in real grievances) risk being dismissed or rendered invisible","They automatically become weaker in public opinion","They are banned by law","Nothing in particular changes"],c:0,e:"The book warns that this explanation makes it harder to seriously address the underlying political issues that populism often raises."},
+ {topic:"The US case and populism",q:"According to the book’s reasoning, is the post-truth narrative politically neutral?",a:["No — the book argues it is politically charged, since it favours certain (established) positions over others","Yes, entirely neutral and objective","The question is not discussed in the book at all","It favours only populist movements"],c:0,e:"Portraying certain political positions as “irrational” or “fact-resistant” is in itself a political move, according to the book."},
+ {topic:"The US case and populism",q:"According to the book, what was a distinct feature of Trump’s political style towards the media after 2016?",a:["Branding established news media he disliked as “fake news”","Never commenting on the media","Using only public service media","Avoiding social media entirely"],c:0,e:"This became the starting point for fake news as a globally widespread concept in public debate."},
+ {topic:"The US case and populism",q:"How does the book’s approach differ from simply “fact-checking” populist claims?",a:["The book instead analyses how the debate about truth and lies has itself become a political battlefield","The book is devoted exclusively to fact-checking","The book claims that fact-checking is pointless and should be abolished","There is no difference"],c:0,e:"This is the core of the book’s discourse-analytical, rather than normatively evaluative, approach."},
+
+ // H. Ways forward: technology and saving democracy
+ {topic:"Ways forward: technology and saving democracy",q:"What is the focus of the book’s seventh chapter, “Ways Out? Truth, Technology and Democracy”?",a:["Critically examining proposed solutions to post-truth, including technological ones","Describing the history of the internet","Presenting a new fact-checking app","Arguing for more state censorship"],c:0,e:"The chapter belongs to Part II of the book, which moves “out of” the post-truth worlds towards possible alternatives."},
+ {topic:"Ways forward: technology and saving democracy",q:"What is the book sceptical of when it comes to purely technical solutions (fact-checking, algorithms, platform regulation) to the post-truth problem?",a:["That they risk treating a deeply political problem as if it were a purely technical one","That they are too expensive to implement","That they work perfectly without exception","That they do not exist at all"],c:0,e:"This links back to the book’s critique of “post-politics” — turning political questions into technical ones."},
+ {topic:"Ways forward: technology and saving democracy",q:"What is the title of the book’s final chapter?",a:["“Conclusion: Looking to the Future”","“The End of Democracy”","“Final Thoughts on Fake News”","“Epilogue: A New Beginning”"],c:0,e:"The chapter summarises the book’s argument and looks ahead to possible democratic alternatives."},
+ {topic:"Ways forward: technology and saving democracy",q:"What is the book’s overall prescription for moving forward, rather than just better fact-checking?",a:["Building a more inclusive, agonistic democratic culture that gives legitimate space to political disagreement","Abolishing free elections","Letting a global authority decide what is true","Banning social media entirely"],c:0,e:"This follows directly from the book’s core thesis of “more democratic politics, not more truthful politics”."},
+ {topic:"Ways forward: technology and saving democracy",q:"In sum, what is the book most critical of in the contemporary debate about democracy and truth?",a:["The assumption that democracy’s only salvation is to restore a lost, shared truth","The existence of fake news as a phenomenon","That people have political opinions at all","That elections are held regularly"],c:0,e:"The book argues instead that democracy’s strength lies in its capacity to accommodate legitimate disagreement — not in everyone agreeing on the same facts."},
+
+ // I. Concrete cases and details from the book
+ {topic:"Concrete cases and details from the book",q:"In what kind of language are post-truth and fake news often described in the debate the book analyses in Chapter 3?",a:["The language of disease — as a “plague”, a “virus” or an “epidemic” requiring “vaccination”","Weather terms, such as “storm” or “rain”","Sports metaphors, such as “match” or “goal”","Purely legal jargon without metaphors"],c:0,e:"Researchers speak, among other things, of mapping “fake news pathogens” and developing a “vaccine” against disinformation — metaphors the book argues say more about the emotional climate of the debate than about the actual structure of the phenomenon."},
+ {topic:"Concrete cases and details from the book",q:"Which three “villains” does the book identify as recurring in the post-truth narrative?",a:["Journalism, social media and the citizens/masses themselves","The courts, the police and the military","Universities, banks and trade unions","The foreign ministry, the UN and the EU"],c:0,e:"In the debate examined, each of these is singled out as a contributing cause of democracy’s alleged crisis."},
+ {topic:"Concrete cases and details from the book",q:"What did Trump tweet on 11 January 2017 about the allegations against him?",a:["“FAKE NEWS — A TOTAL POLITICAL WITCH HUNT!”","“I love fake news”","“The media is always right”","He tweeted nothing about it"],c:0,e:"This was an early example of how Trump himself appropriated the concept of fake news as an accusation against his critics."},
+ {topic:"Concrete cases and details from the book",q:"Which newspaper came first in Trump’s “2017 Fake News Awards” in January 2018?",a:["New York Times","Wall Street Journal","USA Today","Washington Post"],c:0,e:"The list was a concrete example of how Trump systematically turned the concept of fake news against established media."},
+ {topic:"Concrete cases and details from the book",q:"Which concrete legal change did Macron push through in France after his speech on the soul of democracy?",a:["A law giving judges the power to rapidly block content deemed false during election periods","A total ban on social media","Mandatory state licensing of all journalists","Abolition of press freedom"],c:0,e:"The law also required greater transparency around sponsored political content during election periods."},
+ {topic:"Concrete cases and details from the book",q:"Which country set up a special “fake news police” aimed particularly at Russian disinformation?",a:["The Czech Republic","Portugal","Canada","South Korea"],c:0,e:"The unit was described by a researcher at the Prague Security Studies Institute as a form of “self-defense” rather than censorship."},
+ {topic:"Concrete cases and details from the book",q:"Which country imposed a national, month-long ban on Facebook in 2018 to stop fake news?",a:["Papua New Guinea","Australia","New Zealand","The Philippines"],c:0,e:"According to the country’s communications minister, the ban aimed among other things to identify users behind fake accounts."},
+ {topic:"Concrete cases and details from the book",q:"Which economist and Nobel laureate wrote an op-ed in 2014 linking the political right with “fake news”-like denial of facts?",a:["Paul Krugman","Milton Friedman","Amartya Sen","Joseph Stiglitz"],c:0,e:"Krugman argued that liberals engage in mass rejection of evidence to a lesser extent than conservatives."},
+ {topic:"Concrete cases and details from the book",q:"According to the book’s final chapter, are truth and informed debate sufficient for a functioning democracy?",a:["No — they are necessary but not sufficient; genuine political alternatives are also required","Yes, entirely sufficient in themselves","The question is not raised in the final chapter","No, they are neither necessary nor sufficient"],c:0,e:"This is one of the book’s most important qualifications: the authors do not want to throw truth overboard, but argue that truth alone does not build political alternatives."},
+ {topic:"Concrete cases and details from the book",q:"Which concept, taken from Antonio Gramsci, does the book use in its final chapter to describe the current political situation?",a:["Organic crisis","Cultural hegemony (in the strict sense)","Permanent revolution","False consciousness"],c:0,e:"The book uses the idea of an organic crisis to understand how old hegemonic systems have lost their grip on political consciousness, which opens the way for both authoritarian and democratic responses."},
+];
+
+/* ============ CHART HELPERS (inline SVG, no external libs) ============ */
+function barChartSVG(cats, vals, opts={}){
+  const w=opts.width||560, h=opts.height||220;
+  const padL=40,padB=34,padT=16,padR=16;
+  const plotW=w-padL-padR, plotH=h-padT-padB;
+  const maxV=opts.max||100;
+  const gap=plotW/cats.length;
+  const barW=Math.min(gap*0.55, 70);
+  let grid="",bars="";
+  [0,25,50,75,100].forEach(g=>{
+    if(g>maxV) return;
+    const y=padT+plotH-(g/maxV)*plotH;
+    grid+=`<line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="var(--line)" stroke-width="1"/>`;
+    grid+=`<text x="${padL-8}" y="${y+4}" font-size="10" fill="var(--ink-soft)" text-anchor="end">${g}</text>`;
+  });
+  cats.forEach((c,i)=>{
+    const v=vals[i];
+    const bh=(v/maxV)*plotH;
+    const x=padL+i*gap+(gap-barW)/2;
+    const y=padT+plotH-bh;
+    bars+=`<rect x="${x}" y="${y}" width="${barW}" height="${bh}" fill="${opts.color||'var(--brass)'}" rx="2"/>`;
+    bars+=`<text x="${x+barW/2}" y="${padT+plotH+18}" font-size="10.5" fill="var(--ink-soft)" text-anchor="middle">${c}</text>`;
+    bars+=`<text x="${x+barW/2}" y="${y-6}" font-size="10.5" fill="var(--ink)" text-anchor="middle">${v}${opts.suffix||''}</text>`;
+  });
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;">
+    ${grid}
+    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT+plotH}" stroke="var(--ink-soft)" stroke-width="1"/>
+    <line x1="${padL}" y1="${padT+plotH}" x2="${w-padR}" y2="${padT+plotH}" stroke="var(--ink-soft)" stroke-width="1"/>
+    ${bars}
+  </svg>`;
+}
+function lineChartSVG(labels, vals, opts={}){
+  const w=opts.width||560, h=opts.height||190;
+  const padL=40,padB=30,padT=16,padR=16;
+  const plotW=w-padL-padR, plotH=h-padT-padB;
+  const maxV=opts.max||100;
+  const stepX=labels.length>1 ? plotW/(labels.length-1) : 0;
+  let grid="",pts=[],dots="",labs="";
+  [0,25,50,75,100].forEach(g=>{
+    const y=padT+plotH-(g/maxV)*plotH;
+    grid+=`<line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="var(--line)" stroke-width="1"/>`;
+    grid+=`<text x="${padL-8}" y="${y+4}" font-size="10" fill="var(--ink-soft)" text-anchor="end">${g}</text>`;
+  });
+  labels.forEach((l,i)=>{
+    const x=padL+i*stepX;
+    const y=padT+plotH-(vals[i]/maxV)*plotH;
+    pts.push(x+","+y);
+    dots+=`<circle cx="${x}" cy="${y}" r="3.5" fill="${opts.color||'var(--bad)'}"/>`;
+    labs+=`<text x="${x}" y="${padT+plotH+18}" font-size="10" fill="var(--ink-soft)" text-anchor="middle">${l}</text>`;
+  });
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;">
+    ${grid}
+    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT+plotH}" stroke="var(--ink-soft)" stroke-width="1"/>
+    <line x1="${padL}" y1="${padT+plotH}" x2="${w-padR}" y2="${padT+plotH}" stroke="var(--ink-soft)" stroke-width="1"/>
+    <polyline points="${pts.join(' ')}" fill="none" stroke="${opts.color||'var(--bad)'}" stroke-width="2.5"/>
+    ${dots}${labs}
+  </svg>`;
+}
+
+/* ============ STATE / STORAGE ============ */
+const STORE_KEY = "ptStudyApp_v1";
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return {fcStatus:{}, quizAnswered:0, quizCorrect:0};
+}
+function saveState(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+}
+let state = loadState();
+
+function updateSideStats(){
+  const done = Object.values(state.fcStatus).filter(v=>v==="done").length;
+  document.getElementById("statFcDone").textContent = done + "/" + flashcardsData.length;
+  document.getElementById("statQuizDone").textContent = state.quizAnswered;
+  document.getElementById("statAcc").textContent = state.quizAnswered ? Math.round(100*state.quizCorrect/state.quizAnswered)+"%" : "—";
+}
+
+/* ============ NAV ============ */
+function showSection(id){
+  document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));
+  document.getElementById("sec-"+id).classList.add("active");
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active", b.dataset.section===id));
+  if(id==="dashboard") renderDashboard();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.getElementById("nav").addEventListener("click",e=>{
+  const btn = e.target.closest("button[data-section]");
+  if(btn) showSection(btn.dataset.section);
+});
+document.querySelectorAll(".home-nav button[data-goto]").forEach(b=>{
+  b.addEventListener("click",()=>showSection(b.dataset.goto));
+});
+
+/* ============ FLASHCARDS ============ */
+let fcFilter = "All";
+let fcQuery = "";
+function categories(){
+  return ["All", ...new Set(flashcardsData.map(f=>f.cat))];
+}
+function renderFcFilters(){
+  const wrap = document.getElementById("fcFilters");
+  wrap.innerHTML = "";
+  categories().forEach(cat=>{
+    const b = document.createElement("button");
+    b.className = "chip" + (cat===fcFilter ? " active":"");
+    b.textContent = cat;
+    b.addEventListener("click",()=>{fcFilter=cat; renderFcFilters(); renderFlashcards();});
+    wrap.appendChild(b);
+  });
+}
+function renderFlashcards(){
+  const grid = document.getElementById("fcGrid");
+  grid.innerHTML = "";
+  const q = fcQuery.trim().toLowerCase();
+  flashcardsData
+    .filter(f => fcFilter==="All" || f.cat===fcFilter)
+    .filter(f => !q || f.t.toLowerCase().includes(q) || f.d.toLowerCase().includes(q))
+    .forEach((f)=>{
+      const idx = flashcardsData.indexOf(f);
+      const status = state.fcStatus[idx];
+      const card = document.createElement("div");
+      card.className = "flashcard" + (status==="done" ? " mastered":"");
+      card.innerHTML = `
+        <div class="inner">
+          <div class="face front">
+            <div class="cat">${f.cat}</div>
+            <div class="term">${f.t}</div>
+            <div class="hint">Click to flip</div>
+          </div>
+          <div class="face back">
+            <p>${f.d}</p>
+            <div class="fc-actions">
+              <button class="done">Done</button>
+              <button class="later">Review later</button>
+            </div>
+          </div>
+        </div>`;
+      card.addEventListener("click",(e)=>{
+        if(e.target.closest("button")) return;
+        card.classList.toggle("flipped");
+      });
+      card.querySelector(".done").addEventListener("click",(e)=>{
+        e.stopPropagation();
+        state.fcStatus[idx] = "done"; saveState(); updateSideStats(); renderFlashcards();
+      });
+      card.querySelector(".later").addEventListener("click",(e)=>{
+        e.stopPropagation();
+        state.fcStatus[idx] = "later"; saveState(); updateSideStats(); renderFlashcards();
+      });
+      grid.appendChild(card);
+    });
+}
+document.getElementById("fcSearch").addEventListener("input",e=>{
+  fcQuery = e.target.value; renderFlashcards();
+});
+
+/* ============ QUIZ ============ */
+let quizTopic = "All";
+let quizLen = 25;
+let quizQueue = [];
+let quizIndex = 0;
+let quizScore = 0;
+let answeredThis = false;
+let topicStats = {};
+
+function quizTopics(){ return ["All", ...new Set(questionsData.map(q=>q.topic))]; }
+function renderTopicPills(){
+  const wrap = document.getElementById("topicPills");
+  wrap.innerHTML = "";
+  quizTopics().forEach(t=>{
+    const b = document.createElement("button");
+    b.className = "pill" + (t===quizTopic ? " active":"");
+    b.textContent = t;
+    b.addEventListener("click",()=>{quizTopic=t; renderTopicPills();});
+    wrap.appendChild(b);
+  });
+}
+document.getElementById("lengthPills").addEventListener("click",e=>{
+  const b = e.target.closest("button[data-len]");
+  if(!b) return;
+  quizLen = b.dataset.len === "all" ? Infinity : parseInt(b.dataset.len,10);
+  document.querySelectorAll("#lengthPills .pill").forEach(p=>p.classList.remove("active"));
+  b.classList.add("active");
+});
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+document.getElementById("startQuizBtn").addEventListener("click",()=>{
+  let pool = questionsData;
+  if(quizTopic!=="All") pool = pool.filter(q=>q.topic===quizTopic);
+  quizQueue = shuffle(pool).slice(0, Math.min(quizLen, pool.length));
+  if(quizQueue.length===0){ alert("No questions in the selected theme."); return; }
+  quizIndex = 0; quizScore = 0; topicStats = {};
+  document.getElementById("quizSetup").style.display="none";
+  document.getElementById("quizResult").style.display="none";
+  document.getElementById("quizPlay").style.display="block";
+  showQuestion(0);
+});
+
+function showQuestion(i){
+  answeredThis = false;
+  const q = quizQueue[i];
+  document.getElementById("qCounter").textContent = `Question ${i+1} of ${quizQueue.length}`;
+  document.getElementById("qScore").textContent = `Correct: ${quizScore}`;
+  document.getElementById("quizFill").style.width = Math.round(100*i/quizQueue.length)+"%";
+  document.getElementById("qTopic").textContent = q.topic;
+  document.getElementById("qText").textContent = q.q;
+  const optsWrap = document.getElementById("qOpts");
+  optsWrap.innerHTML = "";
+  const order = q.a.map((text,idx)=>({text,idx}));
+  order.forEach(opt=>{
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.textContent = opt.text;
+    b.addEventListener("click",()=>checkAnswer(opt.idx, q, b));
+    optsWrap.appendChild(b);
+  });
+  document.getElementById("qFeedback").className = "feedback";
+  document.getElementById("qFeedback").textContent = "";
+  document.getElementById("nextBtn").classList.remove("show");
+}
+
+function checkAnswer(selectedIdx, q, btnEl){
+  if(answeredThis) return;
+  answeredThis = true;
+  state.quizAnswered++;
+  const correct = selectedIdx === q.c;
+  if(correct){ quizScore++; state.quizCorrect++; }
+  if(!topicStats[q.topic]) topicStats[q.topic] = {correct:0,total:0};
+  topicStats[q.topic].total++;
+  if(correct) topicStats[q.topic].correct++;
+  saveState(); updateSideStats();
+  document.querySelectorAll("#qOpts .opt").forEach(b=>{
+    b.classList.add("disabled");
+    const bIdx = q.a.indexOf(b.textContent);
+  });
+  const buttons = Array.from(document.querySelectorAll("#qOpts .opt"));
+  buttons.forEach(b=>{
+    if(b.textContent === q.a[q.c]) b.classList.add("correct");
+  });
+  if(!correct) btnEl.classList.add("incorrect");
+  const fb = document.getElementById("qFeedback");
+  fb.classList.add("show", correct ? "right":"wrong");
+  fb.textContent = (correct ? "Correct! " : "Incorrect. ") + q.e;
+  document.getElementById("qScore").textContent = `Correct: ${quizScore}`;
+  document.getElementById("nextBtn").classList.add("show");
+}
+
+document.getElementById("nextBtn").addEventListener("click",()=>{
+  quizIndex++;
+  if(quizIndex >= quizQueue.length){
+    document.getElementById("quizFill").style.width = "100%";
+    document.getElementById("quizPlay").style.display="none";
+    document.getElementById("quizResult").style.display="block";
+    const pct = Math.round(100*quizScore/quizQueue.length);
+    document.getElementById("resultScore").textContent = quizScore + " / " + quizQueue.length;
+    let label = pct>=80 ? "Excellent — you have a good command of the material." : pct>=50 ? "Well done — review the themes you missed." : "Keep practising — feel free to go back to the flashcards.";
+    document.getElementById("resultLabel").textContent = label + " (" + pct + "%)";
+    const topics = Object.keys(topicStats);
+    const chartWrap = document.getElementById("resultChartWrap");
+    if(topics.length > 1){
+      const shortLabels = topics.map(t=> t.length>16 ? t.slice(0,15)+"…" : t);
+      const pcts = topics.map(t=> Math.round(100*topicStats[t].correct/topicStats[t].total));
+      chartWrap.innerHTML = `<h3 style="text-align:center;">Results by theme</h3>` + barChartSVG(shortLabels, pcts, {height:200});
+    }else{
+      chartWrap.innerHTML = "";
+    }
+  }else{
+    showQuestion(quizIndex);
+  }
+});
+document.getElementById("retryBtn").addEventListener("click",()=>{
+  document.getElementById("quizResult").style.display="none";
+  document.getElementById("quizSetup").style.display="block";
+});
+
+
+
+/* ============ VISUALIZATIONS ============ */
+const chainData = [
+ {n:"1",t:"Reason",e:"The assumption that good political decisions require citizens to reason rationally, free from emotion and identification."},
+ {n:"2",t:"Truth",e:"The assumption that there is an objectively ascertainable truth on which politics should be based, and that deviations from it are a threat."},
+ {n:"3",t:"Reality",e:"The assumption that \"reality\" is unambiguous and equally accessible to everyone, provided one is truthful enough."},
+ {n:"4",t:"Rationality",e:"The assumption that rational citizens, provided they have correct information, will arrive at the same conclusions."},
+ {n:"5",t:"Democracy",e:"The conclusion: without the four preceding links, no \"real\" democracy can exist — an assumption the book argues is political, not neutral."},
+];
+function renderChain(){
+  const wrap = document.getElementById("chainWheel");
+  wrap.innerHTML = "";
+  chainData.forEach((c,i)=>{
+    const div = document.createElement("div");
+    div.className = "crit-item";
+    div.innerHTML = `<div class="n">${c.n}</div><h4>${c.t}</h4><div class="exp">${c.e}</div>`;
+    div.addEventListener("click",()=>div.classList.toggle("open"));
+    wrap.appendChild(div);
+  });
+}
+
+const agonismData = [
+ {n:"←",t:"Antagonism",e:"Opponents are seen as enemies who must be defeated or eliminated entirely. No common playing field is recognised. Destabilises democracy by making compromise impossible."},
+ {n:"◆",t:"Agonism (Mouffe’s ideal)",e:"Opponents are seen as legitimate \"adversaries\" in an ongoing power struggle — one wants to win them over, but recognises their right to take part and compete for power on equal terms."},
+ {n:"→",t:"Pursuit of consensus",e:"The goal is for everyone eventually to agree through rational dialogue. Mouffe warns that this ideal, if made absolute, risks dismissing remaining disagreement as irrational."},
+];
+function renderAgonism(){
+  const wrap = document.getElementById("agonismWheel");
+  wrap.innerHTML = "";
+  agonismData.forEach(c=>{
+    const div = document.createElement("div");
+    div.className = "crit-item";
+    div.innerHTML = `<div class="n">${c.n}</div><h4>${c.t}</h4><div class="exp">${c.e}</div>`;
+    div.addEventListener("click",()=>div.classList.toggle("open"));
+    wrap.appendChild(div);
+  });
+}
+
+const ptTimelineData = [
+ {y:"1985",t:"Hegemony and Socialist Strategy",d:"Laclau and Mouffe publish their foundational work on discourse theory, hegemony and radical democracy — the theoretical basis for the book’s later argument."},
+ {y:"2016",t:"Trump’s election victory and Brexit",d:"Fake news and post-truth become globally widespread concepts in public debate, in the wake of Donald Trump’s election victory and the UK’s EU referendum."},
+ {y:"2017",t:"\"Alternative facts\"",d:"An adviser to Trump uses the expression to defend false claims about crowd size — a new symbol of the post-truth era is born."},
+ {y:"2018",t:"Macron’s speech to the US Congress",d:"Emmanuel Macron formulates the conceptual chain (reason–truth–reality–rationality–democracy) that becomes the book’s central object of analysis."},
+ {y:"2020",t:"The book is published",d:"Farkas and Schou publish \"Post-Truth, Fake News and Democracy\", which maps and critiques the by then already established post-truth debate."},
+];
+function renderPtTimeline(){
+  const wrap = document.getElementById("ptTimeline");
+  wrap.innerHTML = "";
+  ptTimelineData.forEach(t=>{
+    const div = document.createElement("div");
+    div.className = "tl-item";
+    div.innerHTML = `<div class="yr">${t.y}</div><h4>${t.t}</h4><p>${t.d}</p>`;
+    wrap.appendChild(div);
+  });
+}
+
+document.getElementById("vizTabs").addEventListener("click",e=>{
+  const b = e.target.closest("button[data-viz]");
+  if(!b) return;
+  document.querySelectorAll("#vizTabs .pill").forEach(p=>p.classList.remove("active"));
+  b.classList.add("active");
+  document.querySelectorAll(".viz-panel").forEach(p=>p.classList.remove("active"));
+  document.getElementById("viz-"+b.dataset.viz).classList.add("active");
+});
+
+/* ============ READING QUESTIONS ============ */
+const readingQuestionsData = [
+ {
+   q:"Is fake news really the greatest threat to democracy?",
+   vad:"The book does not claim that fake news is harmless, but it questions whether it really is the most fundamental challenge — rather, the very way the crisis is described, as a pure problem of knowledge and truth, is itself problematic.",
+   varfor:"If all democratic problems are reduced to a question of truth versus lies, one risks rendering invisible the deeper political conflicts — over power, resources, identity and values — that often lie behind both disinformation and the discontent that makes people receptive to it.",
+   hur:"The book shows this by analysing how leaders such as Macron frame the crisis solely in terms of truth and reason, rather than acknowledging that the political conflicts the post-truth debate reflects may be about entirely different things."
+ },
+ {
+   q:"Can one oppose post-truth without demanding total consensus?",
+   vad:"Yes — via Mouffe’s agonistic pluralism, the book proposes a path that neither accepts outright resistance to facts nor demands that everyone agree on a single truth.",
+   varfor:"Demanding total consensus itself risks becoming undemocratic, since it means dismissing legitimate, persisting disagreements as irrational. But abandoning shared rules of the game for debate altogether would be just as problematic.",
+   hur:"Agonism offers a middle way: recognise opponents as legitimate, hold on to democratic rules of the game, but never expect political conflict to disappear completely or dissolve into unanimity."
+ },
+ {
+   q:"Who decides what counts as \"fake news\"?",
+   vad:"The book shows that this very question is itself a political power struggle — calling something \"fake news\" is not a neutral observation but a way of redefining what counts as legitimate knowledge and legitimate sources.",
+   varfor:"Because Trump himself used the term against established media, while others use it against organised disinformation campaigns, the meaning of the term itself becomes a battlefield — exactly what \"hegemony\" in Laclau and Mouffe is about: the struggle to fix meaning.",
+   hur:"The book analyses how different actors — politicians, journalists, researchers — all try to win control over what \"fake news\" should mean, and thus over who gets to call whom a liar in public discourse."
+ },
+];
+function renderReadingQuestions(){
+  const wrap = document.getElementById("rqList");
+  wrap.innerHTML = "";
+  readingQuestionsData.forEach(item=>{
+    const div = document.createElement("div");
+    div.className = "rq-item";
+    div.innerHTML = `
+      <button class="rq-head"><h3>${item.q}</h3><span class="arrow">›</span></button>
+      <div class="rq-body"><div class="rq-body-inner">
+        <div class="rq-block"><div class="lbl">What</div><p>${item.vad}</p></div>
+        <div class="rq-block"><div class="lbl">Why</div><p>${item.varfor}</p></div>
+        <div class="rq-block"><div class="lbl">How</div><p>${item.hur}</p></div>
+      </div></div>`;
+    div.querySelector(".rq-head").addEventListener("click",()=>div.classList.toggle("open"));
+    wrap.appendChild(div);
+  });
+}
+
+/* ============ REAL-WORLD EXAMPLES ============ */
+const exCrisisData = [
+ {t:"Macron’s speech to the US Congress (2018)",w:90,d:"\"We must fight the virus of fake news... without reason, without truth, there is no real democracy.\" In the book, the speech serves as the clearest example of how the crisis narrative is formulated by a sitting head of state."},
+ {t:"Macron’s law against information manipulation (2018)",w:85,d:"Shortly after the speech, Macron pushed through French legislation giving judges the power to rapidly block content deemed false during election periods, along with requirements for greater transparency around sponsored political content."},
+ {t:"The Czech Republic’s \"fake news police\"",w:70,d:"The Czech Republic set up a special government unit to counter disinformation, particularly from Russia — described by a researcher as a form of \"self-defense\" through published fact-checking, rather than censorship."},
+ {t:"Papua New Guinea’s Facebook ban (2018)",w:65,d:"The country imposed a national, month-long ban on Facebook, explicitly to stop fake news and identify users behind fake accounts."},
+ {t:"Kenyan legislation against \"fake news\"",w:60,d:"Kenya introduced legislation to stop \"people who create fake news\" and ensure that social media is used \"responsibly\" — an example of how the crisis narrative has spread beyond the Western world and been translated into concrete legislation."},
+];
+function renderExCrisis(){
+  const wrap = document.getElementById("exCrisis");
+  wrap.innerHTML = "";
+  exCrisisData.forEach(c=>{
+    const div = document.createElement("div");
+    div.className = "cond-card";
+    div.innerHTML = `<b>${c.t}</b><div class="w"><div style="width:${c.w}%"></div></div><p>${c.d}</p>`;
+    wrap.appendChild(div);
+  });
+}
+
+function renderExWeapon(){
+  const wrap = document.getElementById("exWeapon");
+  wrap.innerHTML = `
+    <div class="cond-grid">
+      <div class="cond-card"><b>Trump versus established media</b><div class="w"><div style="width:80%"></div></div><p>After his 2016 election victory, Donald Trump systematically used the term \"fake news\" against news media he disliked — not to correct individual errors, but to discredit them more broadly as legitimate sources. \"FAKE NEWS — A TOTAL POLITICAL WITCH HUNT!\" he tweeted as early as 11 January 2017.</p></div>
+      <div class="cond-card"><b>\"2017 Fake News Awards\"</b><div class="w"><div style="width:75%"></div></div><p>In January 2018 Trump launched a top-ten list of media outlets he claimed spread fake news, with the New York Times in first place — one of the most concrete illustrations of the concept’s performative, political use.</p></div>
+      <div class="cond-card"><b>Krugman’s counter-accusation (2014)</b><div class="w"><div style="width:60%"></div></div><p>Even before the Trump era, Nobel laureate Paul Krugman linked the American right with systematic rejection of scientific evidence in an op-ed — an example of how \"fact resistance\" was used as an accusation long before the term fake news broke through widely.</p></div>
+      <div class="cond-card"><b>The counter-reaction: \"fake news\" against disinformation</b><div class="w"><div style="width:70%"></div></div><p>At the same time, journalists, researchers and politicians use the term to point out actual, organised disinformation campaigns. The book shows how the same word is used by entirely different actors to achieve opposite political ends — a struggle over who owns the meaning of the concept.</p></div>
+    </div>`;
+}
+
+function renderExDebated(){
+  const wrap = document.getElementById("exDebated");
+  wrap.innerHTML = `
+    <div class="debated-card">
+      <span class="badge">The book’s own theoretical home — contested within the field</span>
+      <h4>Is agonistic democratic theory enough against deliberate, organised disinformation?</h4>
+      <p>The book clearly leans towards the radical democratic/agonistic tradition (Mouffe, Laclau, Rancière) and away from the deliberative tradition (Habermas). This is a genuine, ongoing theoretical choice — not a neutral starting point — and it is worth knowing the objections to it.</p>
+      <div class="split">
+        <div>
+          <div class="h">Arguments for the book’s position</div>
+          By not making "truth" the only valid criterion for legitimate politics, one avoids dismissing legitimate political movements as irrational, and instead makes visible the power struggles that are otherwise hidden behind a shell of objectivity.
+        </div>
+        <div>
+          <div class="h">Common counterarguments</div>
+          Critics — often rooted in the deliberative tradition — argue that a certain common, shared factual basis is nonetheless necessary for democratic accountability, and that too strong an emphasis on "everything is discursive struggle" risks making it harder to criticise, for example, state-sponsored, deliberately spread disinformation.
+        </div>
+      </div>
+      <p style="margin-top:14px;">The point is not to decide who is right, but to practise seeing that the book’s own standpoint is a position in an ongoing academic debate — not a finished, neutral truth about democracy.</p>
+    </div>`;
+}
+
+const exTheoryData = [
+ {t:"Chantal Mouffe",yr:"b. 1943, Belgium",d:"Political theorist at the University of Westminster. Together with Ernesto Laclau she developed discourse theory in \"Hegemony and Socialist Strategy\" (1985). Her concepts of the democratic paradox and agonistic pluralism are central to the book’s alternative view of democracy.",tie:"Links to <b>the democratic paradox</b> and <b>agonistic pluralism</b> — the concepts the book relies on most heavily."},
+ {t:"Ernesto Laclau",yr:"1935–2014, Argentina",d:"Political theorist who, together with Mouffe, founded post-structuralist discourse theory within political science. His concept of hegemony describes how a particular political interpretation of reality becomes dominant, without thereby being the only possible one.",tie:"Links to <b>hegemony</b> and <b>discourse theory</b> — the book’s methodological foundation."},
+ {t:"Jacques Rancière",yr:"b. 1940, France",d:"French philosopher whose work on \"the political\" and on disagreement (dissensus) as the core of democracy is used in the book to criticise the tendency towards post-politics — turning political questions into technical management issues.",tie:"Links to <b>post-politics</b> — the book’s sixth chapter builds on his conceptual framework."},
+];
+function renderExTheory(){
+  const wrap = document.getElementById("exTheory");
+  wrap.innerHTML = "";
+  exTheoryData.forEach(h=>{
+    const div = document.createElement("div");
+    div.className = "history-card";
+    div.innerHTML = `<h4>${h.t}</h4><div class="yr">${h.yr}</div><p>${h.d}</p><div class="tie">${h.tie}</div>`;
+    wrap.appendChild(div);
+  });
+}
+
+/* ============ DASHBOARD ============ */
+function renderDashboard(){
+  const done = Object.values(state.fcStatus).filter(v=>v==="done").length;
+  const later = Object.values(state.fcStatus).filter(v=>v==="later").length;
+  document.getElementById("dashFcDone").textContent = done;
+  document.getElementById("dashFcLater").textContent = later;
+  document.getElementById("dashQuizAnswered").textContent = state.quizAnswered;
+  document.getElementById("dashQuizAcc").textContent = state.quizAnswered ? Math.round(100*state.quizCorrect/state.quizAnswered)+"%" : "—";
+}
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  if(confirm("Reset all saved progress (flashcards and quiz statistics)?")){
+    state = {fcStatus:{}, quizAnswered:0, quizCorrect:0};
+    saveState(); updateSideStats(); renderFlashcards(); renderDashboard();
+  }
+});
+
+/* ============ INIT ============ */
+
+/* ============ INIT ============ */
+function initApp(){
+  renderFcFilters();
+  renderFlashcards();
+  renderTopicPills();
+  renderChain();
+  renderAgonism();
+  renderPtTimeline();
+  renderReadingQuestions();
+  renderExCrisis();
+  renderExWeapon();
+  renderExDebated();
+  renderExTheory();
+  updateSideStats();
+}
+initApp();
+</script>
+</body>
+</html>
